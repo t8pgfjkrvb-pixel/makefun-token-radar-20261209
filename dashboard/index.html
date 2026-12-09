@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div>
+      <h1>TOKEN RADAR</h1>
+      <p class="tagline">Pre-token protocols ranked by comparables-implied value</p>
+    </div>
+  </div>
+  <div class="snapshot-meta" id="snapshot-meta"></div>
+</header>
+
+<section class="stats" id="stats" aria-label="Summary statistics"></section>
+
+<section class="charts">
+  <div class="chart-card">
+    <h2>Category multiples <span class="chart-sub">median mcap / TVL of token-bearing peers</span></h2>
+    <div id="chart-multiples"></div>
+  </div>
+  <div class="chart-card">
+    <h2>Implied value vs TVL <span class="chart-sub">each dot is a ranked protocol (log–log)</span></h2>
+    <div id="chart-scatter"></div>
+  </div>
+</section>
+
+<section class="controls" aria-label="Board filters">
+  <label class="ctl grow"><span>Search</span><input id="f-search" type="search" placeholder="Protocol name or slug…"></label>
+  <label class="ctl"><span>Category</span><select id="f-category"></select></label>
+  <label class="ctl"><span>Chain</span><select id="f-chain"></select></label>
+  <label class="ctl"><span>Tier</span>
+    <select id="f-tier">
+      <option value="all">All tiers</option>
+      <option value="watchlist">Watchlist</option>
+      <option value="early">Early radar</option>
+    </select>
+  </label>
+  <label class="ctl slider"><span>Min TVL <b id="f-tvl-label">$5M</b></span><input id="f-tvl" type="range" min="0" max="100" value="0"></label>
+  <div class="ctl result-count" id="result-count"></div>
+</section>
+
+<main>
+  <table class="board" id="board-table">
+    <thead>
+      <tr>
+        <th data-sort="rank" class="num sortable">#</th>
+        <th data-sort="name" class="sortable">Protocol</th>
+        <th data-sort="category" class="sortable">Category</th>
+        <th>Chains</th>
+        <th data-sort="tvl_usd" class="num sortable">TVL</th>
+        <th data-sort="change_7d" class="num sortable">7d</th>
+        <th data-sort="implied_value_usd" class="num sortable">Implied value</th>
+        <th data-sort="implied_ratio" class="num sortable">Impl / TVL</th>
+        <th data-sort="multiple" class="num sortable">Multiple</th>
+        <th>Tier</th>
+      </tr>
+    </thead>
+    <tbody id="board-body"></tbody>
+  </table>
+  <p class="board-note" id="board-note"></p>
+</main>
+
+<section class="methodology" id="methodology">
+  <h2>Methodology — how the implied value is built</h2>
+  <div class="method-grid">
+    <div>
+      <h3>1 · Comparables first</h3>
+      <p>For every category, the model collects the snapshot's token-bearing protocols (market cap recorded, TVL ≥ $1M) and computes each one's mcap/TVL multiple. The category multiple is the <b>trimmed median</b> of that set, shown with its interquartile range. Categories with fewer than 4 usable peers fall back to the global median across all 118 comparable protocols. Nothing is priced by opinion: every multiple is the market's own reading.</p>
+    </div>
+    <div>
+      <h3>2 · Sublinear TVL scaling</h3>
+      <p>Implied value scales as TVL<sup>0.8</sup> around a $100M reference point, so a $10B protocol is worth roughly 40× a $100M peer at the same multiple — not 100×. Large TVL still leads, but size alone cannot buy the top of the board.</p>
+    </div>
+    <div>
+      <h3>3 · Three bounded adjustments</h3>
+      <p><b>Momentum</b> — 1 + 0.35·tanh(7d change / 25): a strong week helps, capped at ±35%. <b>Launch optionality</b> — 1 + 0.25·e<sup>−age/540d</sup>: younger protocols carry more unlaunched-token upside, decaying over ~3 years. <b>Chain breadth</b> — +2% per extra chain, capped at +10%. Every factor is printed on each protocol's detail view.</p>
+    </div>
+    <div>
+      <h3>4 · Who is excluded, and honest limits</h3>
+      <p>Pass-through products are excluded from the board entirely: bridges, canonical bridges, liquid staking and restaking, restaked BTC, CEX listings, anything named wrapped/staked/staking, and exchange-prefixed products (Binance, Coinbase, …). Their TVL is another token's float in transit — WBTC's billions are Bitcoin's, not a future launch's — so ranking them would price someone else's token. The same exclusion the snapshot's watchlist uses is applied to the whole board. "Pre-token" means this snapshot records no token (no market cap, CoinGecko id, or symbol) — a protocol may still have a token the index does not record. Multiples inherit the market's mood on the snapshot date. Implied value is a ranking device, not a price prediction, and no farm plan guarantees an airdrop.</p>
+    </div>
+  </div>
+  <p class="formula">implied = multiple × $100M × (TVL / $100M)<sup>0.8</sup> × momentum × launch × breadth</p>
+</section>
+
+<footer>
+  <p>Data: sealed DefiLlama snapshot. Model: <span id="model-version"></span>. Built for the make.fun token-radar-01 bounty. Not financial advice.</p>
+</footer>
+
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" id="modal-close" aria-label="Close detail view">×</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
